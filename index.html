@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Calculadora CDI - Mercado Livre / Mercado Pago</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #101318;
+        color: #f1f1f1;
+    }
+
+    .container {
+        max-width: 1150px;
+        margin: 0 auto;
+        padding: 22px;
+    }
+
+    h1 {
+        margin: 0 0 6px;
+        font-size: 28px;
+        color: #ffe600;
+    }
+
+    .sub {
+        color: #aaa;
+        margin-bottom: 22px;
+    }
+
+    .grid {
+        display: grid;
+        grid-template-columns: 380px 1fr;
+        gap: 18px;
+    }
+
+    .card {
+        background: #181d25;
+        border: 1px solid #2d3440;
+        border-radius: 14px;
+        padding: 18px;
+        box-shadow: 0 10px 25px rgba(0,0,0,.25);
+    }
+
+    label {
+        display: block;
+        margin-bottom: 6px;
+        color: #ddd;
+        font-weight: bold;
+        font-size: 14px;
+    }
+
+    input, select, button {
+        width: 100%;
+        padding: 12px;
+        border-radius: 10px;
+        border: 1px solid #384250;
+        background: #0f1319;
+        color: #fff;
+        font-size: 15px;
+        outline: none;
+    }
+
+    input:focus, select:focus {
+        border-color: #ffe600;
+    }
+
+    .form-group {
+        margin-bottom: 14px;
+    }
+
+    .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    button {
+        cursor: pointer;
+        border: none;
+        background: #ffe600;
+        color: #111;
+        font-weight: bold;
+        transition: .2s;
+    }
+
+    button:hover {
+        filter: brightness(.92);
+    }
+
+    .btn-secondary {
+        background: #2d3440;
+        color: #fff;
+        margin-top: 8px;
+    }
+
+    .small {
+        font-size: 12px;
+        color: #aaa;
+        margin-top: 5px;
+        line-height: 1.4;
+    }
+
+    .status {
+        padding: 10px;
+        border-radius: 10px;
+        background: #101318;
+        border: 1px solid #2d3440;
+        color: #bbb;
+        margin-bottom: 14px;
+        font-size: 13px;
+    }
+
+    .status.ok {
+        border-color: #28a745;
+        color: #9cffb3;
+    }
+
+    .status.erro {
+        border-color: #dc3545;
+        color: #ffb4b4;
+    }
+
+    .resultado-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+    }
+
+    .resultado-box {
+        background: #101318;
+        border: 1px solid #2d3440;
+        border-radius: 12px;
+        padding: 14px;
+    }
+
+    .resultado-box .titulo {
+        color: #aaa;
+        font-size: 13px;
+        margin-bottom: 8px;
+    }
+
+    .resultado-box .valor {
+        font-size: 21px;
+        font-weight: bold;
+        color: #fff;
+    }
+
+    .resultado-box.destaque {
+        border-color: #ffe600;
+    }
+
+    .resultado-box.destaque .valor {
+        color: #ffe600;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 16px;
+        font-size: 14px;
+    }
+
+    th, td {
+        border-bottom: 1px solid #2d3440;
+        padding: 10px;
+        text-align: right;
+    }
+
+    th:first-child, td:first-child {
+        text-align: left;
+    }
+
+    th {
+        color: #ffe600;
+        background: #101318;
+        position: sticky;
+        top: 0;
+    }
+
+    .table-wrap {
+        max-height: 360px;
+        overflow: auto;
+        border: 1px solid #2d3440;
+        border-radius: 12px;
+        margin-top: 14px;
+    }
+
+    .positivo {
+        color: #8fffaa;
+    }
+
+    .neutro {
+        color: #ccc;
+    }
+
+    .alerta {
+        color: #ffd166;
+    }
+
+    .footer {
+        text-align: center;
+        color: #777;
+        margin-top: 18px;
+        font-size: 12px;
+    }
+
+    @media (max-width: 900px) {
+        .grid {
+            grid-template-columns: 1fr;
+        }
+
+        .resultado-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .row {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>Calculadora CDI</h1>
+    <div class="sub">
+        Simulador de rendimento baseado em CDI, poupança e valor parado.
+    </div>
+
+    <div class="grid">
+        <div class="card">
+            <div id="statusBusca" class="status">
+                Buscando taxa DI/CDI automaticamente...
+            </div>
+
+            <div class="form-group">
+                <label>Taxa CDI anual atual (%)</label>
+                <input type="number" id="taxaCdi" min="0" step="0.01" value="14.83">
+                <div class="small">
+                    Se a busca automática falhar, informe manualmente.
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Valor inicial</label>
+                <input type="number" id="valorInicial" min="0" step="0.01" value="1000">
+            </div>
+
+            <div class="form-group">
+                <label>Valor mensal opcional</label>
+                <input type="number" id="valorMensal" min="0" step="0.01" value="0">
+                <div class="small">
+                    O aporte mensal entra no fim de cada mês.
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="form-group">
+                    <label>Tempo</label>
+                    <input type="number" id="tempo" min="1" step="1" value="12">
+                </div>
+
+                <div class="form-group">
+                    <label>Tipo</label>
+                    <select id="tipoTempo">
+                        <option value="meses">Meses</option>
+                        <option value="anos">Anos</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Percentual do CDI</label>
+                <select id="percentualCdi">
+                    <option value="100">100% do CDI</option>
+                    <option value="105">105% do CDI</option>
+                    <option value="115" selected>115% do CDI</option>
+                    <option value="120">120% do CDI</option>
+                    <option value="custom">Personalizado</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="boxPercentualCustom" style="display:none;">
+                <label>Percentual personalizado do CDI (%)</label>
+                <input type="number" id="percentualCustom" min="0" step="0.01" value="115">
+            </div>
+
+            <div class="form-group">
+                <label>Taxa poupança mensal (%)</label>
+                <input type="number" id="taxaPoupancaMensal" min="0" step="0.01" value="0.50">
+                <div class="small">
+                    Padrão aproximado: 0,50% ao mês + TR. Aqui considerei TR como zero.
+                </div>
+            </div>
+
+            <button onclick="calcular()">Calcular</button>
+            <button class="btn-secondary" onclick="buscarTaxaCDI()">Buscar taxa CDI novamente</button>
+        </div>
+
+        <div class="card">
+            <div class="resultado-grid">
+                <div class="resultado-box destaque">
+                    <div class="titulo">Total com CDI sem IR</div>
+                    <div class="valor" id="totalCdiSemIr">R$ 0,00</div>
+                </div>
+
+                <div class="resultado-box destaque">
+                    <div class="titulo">Total com CDI com IR</div>
+                    <div class="valor" id="totalCdiComIr">R$ 0,00</div>
+                </div>
+
+                <div class="resultado-box">
+                    <div class="titulo">Valor sem CDI</div>
+                    <div class="valor" id="totalSemCdi">R$ 0,00</div>
+                </div>
+
+                <div class="resultado-box">
+                    <div class="titulo">Rendimento bruto CDI</div>
+                    <div class="valor positivo" id="rendimentoBruto">R$ 0,00</div>
+                </div>
+
+                <div class="resultado-box">
+                    <div class="titulo">IR estimado</div>
+                    <div class="valor alerta" id="valorIr">R$ 0,00</div>
+                </div>
+
+                <div class="resultado-box">
+                    <div class="titulo">Rendimento líquido CDI</div>
+                    <div class="valor positivo" id="rendimentoLiquido">R$ 0,00</div>
+                </div>
+
+                <div class="resultado-box">
+                    <div class="titulo">Total na poupança</div>
+                    <div class="valor" id="totalPoupanca">R$ 0,00</div>
+                </div>
+
+                <div class="resultado-box">
+                    <div class="titulo">Rendimento poupança</div>
+                    <div class="valor positivo" id="rendimentoPoupanca">R$ 0,00</div>
+                </div>
+
+                <div class="resultado-box">
+                    <div class="titulo">Diferença CDI líquido x poupança</div>
+                    <div class="valor" id="diferencaPoupanca">R$ 0,00</div>
+                </div>
+            </div>
+
+            <div class="small" id="infoCalculo" style="margin-top:14px;"></div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Mês</th>
+                            <th>Sem CDI</th>
+                            <th>CDI Bruto</th>
+                            <th>Poupança</th>
+                            <th>Juros CDI Mês</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodySimulacao"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        Dev: Felipe Miranda
+    </div>
+</div>
+
+<script>
+/*
+    Calculadora CDI
+    - HTML único
+    - JS puro
+    - Busca taxa CDI automaticamente com fallback
+    - Cálculo com CDI anual convertido para taxa mensal aproximada
+    - IR regressivo estimado sobre rendimento
+*/
+
+function moeda(valor) {
+    return valor.toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+    });
+}
+
+function numeroBR(valor) {
+    return Number(valor || 0).toLocaleString('pt-BR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+function limparNumeroTexto(txt) {
+    if (!txt) return null;
+
+    txt = String(txt)
+        .replace(/\s+/g, ' ')
+        .replace('%', '')
+        .trim();
+
+    var match = txt.match(/(\d{1,2}[,.]\d{1,4})/);
+
+    if (!match) return null;
+
+    return parseFloat(match[1].replace(',', '.'));
+}
+
+async function buscarTaxaCDI() {
+    var status = document.getElementById('statusBusca');
+    status.className = 'status';
+    status.innerHTML = 'Buscando taxa DI/CDI automaticamente...';
+
+    /*
+        Fontes tentadas:
+        1) Página pública com texto de CDI atual.
+        2) RSS do Google News pesquisando CDI.
+        
+        Observação:
+        O navegador pode bloquear algumas fontes por CORS.
+        Por isso usamos allorigins como proxy público.
+        Em produção, o ideal é criar um proxy PHP próprio.
+    */
+
+    var fontes = [
+        {
+            nome: 'Investidor10 CDI',
+            url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://investidor10.com.br/indices/cdi/')
+        },
+        {
+            nome: 'RSS Google News CDI',
+            url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://news.google.com/rss/search?q=taxa%20CDI%20hoje%20Brasil&hl=pt-BR&gl=BR&ceid=BR:pt-419')
+        }
+    ];
+
+    for (var i = 0; i < fontes.length; i++) {
+        try {
+            var resp = await fetch(fontes[i].url, {
+                cache: 'no-store'
+            });
+
+            if (!resp.ok) {
+                continue;
+            }
+
+            var texto = await resp.text();
+            var taxa = extrairTaxaCDI(texto);
+
+            if (taxa && taxa > 0 && taxa < 100) {
+                document.getElementById('taxaCdi').value = taxa.toFixed(2);
+
+                status.className = 'status ok';
+                status.innerHTML = 'Taxa CDI encontrada em ' + fontes[i].nome + ': <b>' + taxa.toFixed(2).replace('.', ',') + '% ao ano</b>';
+
+                calcular();
+                return;
+            }
+
+        } catch (e) {
+            console.log('Erro na fonte:', fontes[i].nome, e);
+        }
+    }
+
+    status.className = 'status erro';
+    status.innerHTML = 'Não foi possível buscar automaticamente. Use o valor manual no campo CDI anual.';
+
+    calcular();
+}
+
+function extrairTaxaCDI(texto) {
+    if (!texto) return null;
+
+    texto = texto
+        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    var padroes = [
+        /CDI hoje[^0-9]{0,80}(\d{1,2}[,.]\d{1,4})\s*%/i,
+        /valor do CDI hoje[^0-9]{0,80}(\d{1,2}[,.]\d{1,4})\s*%/i,
+        /CDI[^0-9]{0,40}(\d{1,2}[,.]\d{1,4})\s*%\s*ao ano/i,
+        /taxa DI[^0-9]{0,80}(\d{1,2}[,.]\d{1,4})\s*%/i,
+        /DI[^0-9]{0,40}(\d{1,2}[,.]\d{1,4})\s*%\s*ao ano/i
+    ];
+
+    for (var i = 0; i < padroes.length; i++) {
+        var m = texto.match(padroes[i]);
+
+        if (m && m[1]) {
+            return parseFloat(m[1].replace(',', '.'));
+        }
+    }
+
+    return null;
+}
+
+function obterAliquotaIR(meses) {
+    var dias = meses * 30;
+
+    if (dias <= 180) return 22.5;
+    if (dias <= 360) return 20;
+    if (dias <= 720) return 17.5;
+
+    return 15;
+}
+
+function calcular() {
+    var valorInicial = parseFloat(document.getElementById('valorInicial').value || 0);
+    var valorMensal = parseFloat(document.getElementById('valorMensal').value || 0);
+    var tempo = parseInt(document.getElementById('tempo').value || 1);
+    var tipoTempo = document.getElementById('tipoTempo').value;
+
+    var taxaCdiAnual = parseFloat(document.getElementById('taxaCdi').value || 0);
+    var taxaPoupancaMensal = parseFloat(document.getElementById('taxaPoupancaMensal').value || 0);
+
+    var percentualSelect = document.getElementById('percentualCdi').value;
+    var percentualCdi = 0;
+
+    if (percentualSelect === 'custom') {
+        percentualCdi = parseFloat(document.getElementById('percentualCustom').value || 0);
+    } else {
+        percentualCdi = parseFloat(percentualSelect);
+    }
+
+    if (valorInicial < 0) valorInicial = 0;
+    if (valorMensal < 0) valorMensal = 0;
+    if (tempo < 1) tempo = 1;
+    if (taxaCdiAnual < 0) taxaCdiAnual = 0;
+    if (taxaPoupancaMensal < 0) taxaPoupancaMensal = 0;
+    if (percentualCdi < 0) percentualCdi = 0;
+
+    var meses = tipoTempo === 'anos' ? tempo * 12 : tempo;
+
+    /*
+        CDI:
+        Converte taxa anual para taxa mensal efetiva aproximada.
+        Exemplo:
+        CDI anual 14.83%
+        Produto 115% CDI
+        taxa anual produto = 14.83% * 1.15
+        taxa mensal = (1 + taxa anual)^(1/12) - 1
+    */
+
+    var taxaProdutoAnual = (taxaCdiAnual / 100) * (percentualCdi / 100);
+    var taxaCdiMensal = Math.pow(1 + taxaProdutoAnual, 1 / 12) - 1;
+
+    var taxaPoupanca = taxaPoupancaMensal / 100;
+
+    var saldoCdi = valorInicial;
+    var saldoPoupanca = valorInicial;
+    var saldoSemCdi = valorInicial;
+
+    var totalAportado = valorInicial;
+
+    var tbody = document.getElementById('tbodySimulacao');
+    tbody.innerHTML = '';
+
+    for (var mes = 1; mes <= meses; mes++) {
+        var saldoAntes = saldoCdi;
+
+        saldoCdi = saldoCdi * (1 + taxaCdiMensal);
+        saldoPoupanca = saldoPoupanca * (1 + taxaPoupanca);
+
+        var jurosMes = saldoCdi - saldoAntes;
+
+        if (valorMensal > 0) {
+            saldoCdi += valorMensal;
+            saldoPoupanca += valorMensal;
+            saldoSemCdi += valorMensal;
+            totalAportado += valorMensal;
+        }
+
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+            '<td>Mês ' + mes + '</td>' +
+            '<td>' + moeda(saldoSemCdi) + '</td>' +
+            '<td>' + moeda(saldoCdi) + '</td>' +
+            '<td>' + moeda(saldoPoupanca) + '</td>' +
+            '<td class="positivo">' + moeda(jurosMes) + '</td>';
+
+        tbody.appendChild(tr);
+    }
+
+    var rendimentoBruto = saldoCdi - totalAportado;
+    var rendimentoPoupanca = saldoPoupanca - totalAportado;
+    var rendimentoSemCdi = saldoSemCdi - totalAportado;
+
+    if (rendimentoBruto < 0) rendimentoBruto = 0;
+    if (rendimentoPoupanca < 0) rendimentoPoupanca = 0;
+    if (rendimentoSemCdi < 0) rendimentoSemCdi = 0;
+
+    var aliquotaIR = obterAliquotaIR(meses);
+    var valorIR = rendimentoBruto * (aliquotaIR / 100);
+    var rendimentoLiquido = rendimentoBruto - valorIR;
+    var saldoCdiComIr = totalAportado + rendimentoLiquido;
+
+    var diferencaPoupanca = saldoCdiComIr - saldoPoupanca;
+
+    document.getElementById('totalCdiSemIr').innerHTML = moeda(saldoCdi);
+    document.getElementById('totalCdiComIr').innerHTML = moeda(saldoCdiComIr);
+    document.getElementById('totalSemCdi').innerHTML = moeda(saldoSemCdi);
+
+    document.getElementById('rendimentoBruto').innerHTML = moeda(rendimentoBruto);
+    document.getElementById('valorIr').innerHTML = moeda(valorIR);
+    document.getElementById('rendimentoLiquido').innerHTML = moeda(rendimentoLiquido);
+
+    document.getElementById('totalPoupanca').innerHTML = moeda(saldoPoupanca);
+    document.getElementById('rendimentoPoupanca').innerHTML = moeda(rendimentoPoupanca);
+    document.getElementById('diferencaPoupanca').innerHTML = moeda(diferencaPoupanca);
+
+    var classeDif = diferencaPoupanca >= 0 ? 'positivo' : 'alerta';
+    document.getElementById('diferencaPoupanca').className = 'valor ' + classeDif;
+
+    document.getElementById('infoCalculo').innerHTML =
+        'CDI anual usado: <b>' + numeroBR(taxaCdiAnual) + '%</b> | ' +
+        'Rendimento contratado: <b>' + numeroBR(percentualCdi) + '% do CDI</b> | ' +
+        'Taxa mensal CDI aproximada: <b>' + numeroBR(taxaCdiMensal * 100) + '%</b> | ' +
+        'IR estimado: <b>' + numeroBR(aliquotaIR) + '%</b> | ' +
+        'Total aportado: <b>' + moeda(totalAportado) + '</b>';
+}
+
+document.getElementById('percentualCdi').addEventListener('change', function () {
+    var box = document.getElementById('boxPercentualCustom');
+
+    if (this.value === 'custom') {
+        box.style.display = 'block';
+    } else {
+        box.style.display = 'none';
+    }
+
+    calcular();
+});
+
+[
+    'taxaCdi',
+    'valorInicial',
+    'valorMensal',
+    'tempo',
+    'tipoTempo',
+    'percentualCustom',
+    'taxaPoupancaMensal'
+].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', calcular);
+    document.getElementById(id).addEventListener('change', calcular);
+});
+
+buscarTaxaCDI();
+</script>
+
+</body>
+</html>
